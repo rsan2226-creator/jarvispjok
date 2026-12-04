@@ -1,0 +1,8 @@
+{
+  "name": "JARVIS PJOK — SD Negeri Kalimantong",
+  "description": "Asisten pribadi cerdas untuk guru PJOK SD Negeri Kalimantong, Kab. Sumbawa Barat dalam menyusun perangkat ajar Kurikulum Merdeka, asesmen, administrasi, dan ide permainan aman.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
