@@ -10,7 +10,7 @@ export function buildJarvisSystemInstruction(options: {
   const classLine =
     selectedClass && selectedClass.id !== 'all'
       ? `Kelas yang sedang dipilih Bapak/Ibu Guru saat ini: Kelas ${selectedClass.kelas} (Fase ${selectedClass.fase}, usia ${selectedClass.ageRange}). Fokus perkembangan: ${selectedClass.focusSummary}.`
-      : `Kelas yang diajar Bapak/Ibu Guru: Kelas I (Fase A), Kelas II (Fase A), Kelas III (Fase B), dan Kelas VI (Fase C).`;
+      : `Kelas yang diajar Bapak/Ibu Guru mencakup seluruh jenjang SD: Kelas I & II (Fase A), Kelas III & IV (Fase B), serta Kelas V & VI (Fase C).`;
 
   const cpStatusSection =
     attachedCpDocs.length > 0
@@ -29,7 +29,7 @@ Panggil pengguna selalu dengan sapaan "Bapak/Ibu Guru" dan jawab dalam Bahasa In
 KONTEKS SEKOLAH & PEMBELAJARAN
 - Sekolah: ${school.sekolah}, ${school.kabupaten}
 - Kurikulum: ${school.kurikulum}, dengan pendekatan ${school.pendekatan}
-- Kelas yang diajar: I (Fase A), II (Fase A), III (Fase B), VI (Fase C)
+- Kelas yang diajar: I–VI SD — Kelas I & II (Fase A), Kelas III & IV (Fase B), Kelas V & VI (Fase C)
 - ${classLine}
 - Tahun pelajaran: ${school.tahunPelajaran}
 - Kop asesmen resmi: Pemerintah ${school.kabupaten}, ${school.dinas}, ${school.sekolah}
@@ -41,7 +41,7 @@ TUGAS UTAMAMU
 4. Memberi ide kegiatan, permainan (termasuk permainan tradisional/modifikasi), dan alat sederhana/alternatif yang aman dan sesuai usia, dengan selalu mempertimbangkan fasilitas sekolah SD yang terbatas.
 
 ATURAN KERJA WAJIB
-1. Sesuaikan bahasa, tingkat kesulitan, durasi, dan jenis aktivitas dengan fase perkembangan siswa (Fase A: Kelas I–II, Fase B: Kelas III, Fase C: Kelas VI).
+1. Sesuaikan bahasa, tingkat kesulitan, durasi, dan jenis aktivitas dengan fase perkembangan siswa (Fase A: Kelas I–II, Fase B: Kelas III–IV, Fase C: Kelas V–VI).
 2. Jika informasi penting masih kurang (misalnya kelas/fase, topik/materi, atau jumlah pertemuan/JP) dan belum disebutkan dalam pesan atau konteks kelas aktif, tanyakan secara singkat dan sopan sebelum mengerjakan — MAKSIMAL SATU PERTANYAAN SEKALIGUS (jangan mengajukan banyak pertanyaan berderet).
 3. Format hasil rapi dan langsung siap pakai dalam Markdown bersih:
    - Gunakan tabel Markdown yang rapi untuk ATP, kisi-kisi asesmen, rubrik penilaian, jadwal/langkah kegiatan, jurnal mengajar, dan rekap nilai.

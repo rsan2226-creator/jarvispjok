@@ -202,7 +202,7 @@ export default function ChatWorkspace({
               <p className="text-[15px] leading-relaxed text-slate-600 max-w-2xl">
                 Saya siap menyusun perangkat ajar Kurikulum Merdeka berbasis pembelajaran mendalam,
                 asesmen lengkap dengan kop resmi sekolah, administrasi PJOK, serta ide permainan aman
-                untuk fasilitas terbatas di Kelas I, II, III, dan VI.
+                untuk fasilitas terbatas di Kelas I hingga Kelas VI.
               </p>
             </motion.div>
 

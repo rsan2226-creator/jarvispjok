@@ -13,10 +13,10 @@ interface CpVaultViewProps {
 }
 
 const FASE_CHOICES: Array<{ id: FaseId; label: string }> = [
-  { id: 'ALL', label: 'Semua Fase (A, B, C)' },
+  { id: 'ALL', label: 'Semua Fase (A, B, C · Kelas I–VI)' },
   { id: 'A', label: 'Fase A (Kelas I & II)' },
-  { id: 'B', label: 'Fase B (Kelas III)' },
-  { id: 'C', label: 'Fase C (Kelas VI)' },
+  { id: 'B', label: 'Fase B (Kelas III & IV)' },
+  { id: 'C', label: 'Fase C (Kelas V & VI)' },
 ];
 
 export default function CpVaultView({

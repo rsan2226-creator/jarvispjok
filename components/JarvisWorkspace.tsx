@@ -725,7 +725,7 @@ export default function JarvisWorkspace() {
             {school.kabupaten} · TA {school.tahunPelajaran}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-500 truncate">
-            Kelas I, II, III, VI · Kurikulum Merdeka
+            Kelas I–VI · Kurikulum Merdeka
           </p>
         </div>
 

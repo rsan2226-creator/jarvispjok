@@ -190,14 +190,27 @@ export async function POST(req: NextRequest) {
     let friendly = rawMsg;
     let status = 500;
 
-    if (rawMsg.includes('API_KEY') || rawMsg.includes('PERMISSION_DENIED') || rawMsg.includes('403')) {
+    if (rawMsg === 'MISSING_GEMINI_API_KEY') {
+      status = 503;
+      friendly =
+        'Variabel lingkungan GEMINI_API_KEY belum tersedia di server. Jika dijalankan di Vercel, tambahkan GEMINI_API_KEY di Project Settings > Environment Variables lalu lakukan Redeploy (atau periksa Settings > Secrets di AI Studio).';
+    } else if (
+      rawMsg.includes('API_KEY_INVALID') ||
+      rawMsg.includes('API key not valid') ||
+      rawMsg.includes('PERMISSION_DENIED') ||
+      rawMsg.includes('403')
+    ) {
       status = 403;
       friendly =
-        'Kunci API Gemini belum valid atau belum tersedia. Silakan periksa panel Settings > Secrets.';
+        'Kunci API Gemini ditolak oleh server Google (403/tidak valid). Pastikan GEMINI_API_KEY benar, tidak dibatasi HTTP Referrer (karena dipanggil dari server), dan aktif untuk Gemini API.';
     } else if (rawMsg.includes('RESOURCE_EXHAUSTED') || rawMsg.includes('429')) {
       status = 429;
       friendly =
         'Batas permintaan API tercapai sementara. Mohon tunggu beberapa saat lalu coba kembali.';
+    } else if (rawMsg.includes('NOT_FOUND') || rawMsg.includes('404')) {
+      status = 404;
+      friendly =
+        'Model Gemini yang diminta tidak tersedia untuk kunci API ini. Periksa konfigurasi model atau kuota proyek Google AI Studio Anda.';
     }
 
     return new Response(JSON.stringify({ error: friendly }), {

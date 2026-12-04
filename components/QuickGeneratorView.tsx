@@ -148,7 +148,7 @@ Sajikan dalam format rapi mencakup: nama permainan, tujuan gerak, alat sederhana
             <label className="block text-xs font-semibold text-slate-900 mb-2">
               Kelas & Fase Siswa
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
               {TEACHER_CLASSES.map((cls) => {
                 const active = classId === cls.id;
                 return (
