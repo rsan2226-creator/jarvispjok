@@ -17,6 +17,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import MarkdownRenderer from './MarkdownRenderer';
+import { JarvisHologram } from './JarvisHologram';
 import {
   ChatAttachment,
   ChatMessage,
@@ -42,6 +43,13 @@ interface ChatWorkspaceProps {
   onSaveToArchive: (title: string, content: string, category: TaskCategory) => void;
   school: SchoolContextConfig;
 }
+
+const FOLLOW_UP_PROMPTS = [
+  { label: 'Buatkan LKPD-nya', prompt: 'Lanjutkan dengan membuatkan LKPD yang sesuai dengan materi tersebut agar siap dibagikan ke siswa.' },
+  { label: 'Tambah rubrik gerak', prompt: 'Tambahkan rubrik penilaian keterampilan gerak dan sikap skala 1–4 yang praktis digunakan di lapangan.' },
+  { label: 'Sederhanakan alat', prompt: 'Sesuaikan aktivitasnya agar bisa dilaksanakan memakai alat sederhana yang mudah ditemukan di sekolah.' },
+  { label: 'Cek keselamatan', prompt: 'Berikan daftar cek keselamatan lapangan dan pencegahan cedera khusus untuk aktivitas di atas.' },
+];
 
 function inferTitleAndCategory(content: string): { title: string; category: TaskCategory } {
   const firstHeading = content
@@ -178,82 +186,88 @@ export default function ChatWorkspace({
     setInput(e.target.value);
     const el = e.target;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 150)}px`;
   };
 
   return (
-    <div className="flex h-full flex-col bg-slate-50">
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl jarvis-glass">
       {/* Scrollable Conversation Area */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
         {messages.length === 0 ? (
-          <div className="mx-auto max-w-3xl pt-4 sm:pt-10 pb-8">
+          <div className="mx-auto max-w-2xl flex flex-col items-center pt-2 sm:pt-5 pb-6">
+            {/* Holographic Centerpiece */}
             <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-3"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-col items-center text-center"
             >
-              <p className="text-xs font-medium text-emerald-700">
-                {school.sekolah} · {school.kabupaten} · Tahun Pelajaran {school.tahunPelajaran}
-              </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 max-w-2xl">
-                Selamat bertugas, Bapak/Ibu Guru. Apa yang perlu JARVIS siapkan hari ini?
-              </h1>
-              <p className="text-[15px] leading-relaxed text-slate-600 max-w-2xl">
-                Saya siap menyusun perangkat ajar Kurikulum Merdeka berbasis pembelajaran mendalam,
-                asesmen lengkap dengan kop resmi sekolah, administrasi PJOK, serta ide permainan aman
-                untuk fasilitas terbatas di Kelas I hingga Kelas VI.
-              </p>
+              <span className="font-display text-xs font-medium tracking-wider text-cyan-300/90 mb-3">
+                Asisten Cerdas PJOK · {school.sekolah}
+              </span>
+
+              <JarvisHologram active={isStreaming} />
+
+              {/* Hologram Greeting Bubble */}
+              <div className="mt-5 w-full max-w-lg rounded-2xl border border-cyan-400/25 bg-[#0D1A35]/85 px-5 py-4 text-left shadow-[0_8px_28px_rgba(6,182,212,0.12)]">
+                <h1 className="font-display text-base sm:text-lg font-semibold text-white">
+                  Selamat bertugas, <span className="text-cyan-300">Bapak/Ibu Guru.</span>
+                </h1>
+                <p className="mt-1 text-sm leading-relaxed text-slate-300">
+                  Saya siap menyusun Modul Ajar Pembelajaran Mendalam (Template Versi 2), asesmen
+                  berkop resmi, administrasi, dan ide permainan aman untuk Kelas I hingga Kelas VI.
+                </p>
+              </div>
             </motion.div>
 
-            {/* CP Grounding Notice */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
+            {/* CP Reference Strip */}
+            <div className="mt-5 w-full flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0B152C]/80 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-xs font-semibold text-slate-100">
                   {activeCpCount > 0
                     ? `${activeCpCount} dokumen CP resmi aktif sebagai rujukan`
                     : 'Dokumen CP resmi belum diunggah'}
                 </p>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-400 mt-0.5">
                   {activeCpCount > 0
-                    ? 'JARVIS akan menyusun TP, ATP, modul ajar, dan kisi-kisi berdasarkan dokumen CP tersebut.'
-                    : 'JARVIS tidak mengarang teks Capaian Pembelajaran. Unggah PDF atau foto CP resmi agar perangkat ajar 100% akurat.'}
+                    ? 'Seluruh perangkat ajar mengacu langsung pada dokumen CP resmi yang aktif.'
+                    : 'JARVIS tidak mengarang teks CP. Unggah PDF atau foto CP resmi agar 100% akurat.'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onOpenCpVault}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <FileText className="h-3.5 w-3.5 text-emerald-700" />
-                {activeCpCount > 0 ? 'Kelola Dokumen CP' : 'Unggah Dokumen CP'}
+                <FileText className="h-3.5 w-3.5" />
+                {activeCpCount > 0 ? 'Kelola CP' : 'Unggah CP'}
               </button>
             </div>
 
-            {/* 4 Primary Task Starters */}
-            <div className="mt-7">
-              <p className="text-xs font-medium text-slate-500 mb-3">
-                Mulai cepat sesuai tugas utama PJOK
+            {/* 4 Quick Starter Cards */}
+            <div className="mt-5 w-full">
+              <p className="text-xs font-medium text-slate-400 mb-2.5">
+                Mulai cepat tugas utama PJOK
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {QUICK_STARTERS.map((starter) => (
                   <button
                     key={starter.id}
                     type="button"
                     onClick={() => handleStarterClick(starter)}
-                    className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-emerald-600/50 hover:bg-emerald-50/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+                    className="group flex flex-col justify-between rounded-xl border border-white/10 bg-[#0C1630]/75 p-3.5 text-left transition-colors hover:border-cyan-400/40 hover:bg-[#112042]/85 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-emerald-700">
+                        <span className="text-[11px] font-medium text-cyan-300">
                           {starter.categoryLabel}
                         </span>
-                        <ArrowUpRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-emerald-700" />
+                        <ArrowUpRight className="h-3.5 w-3.5 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-cyan-300" />
                       </div>
-                      <h2 className="mt-1.5 font-display text-sm font-semibold text-slate-900">
+                      <h2 className="mt-1 font-display text-sm font-semibold text-slate-100">
                         {starter.title}
                       </h2>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-400 line-clamp-2">
                         {starter.description}
                       </p>
                     </div>
@@ -263,7 +277,7 @@ export default function ChatWorkspace({
             </div>
           </div>
         ) : (
-          <div className="mx-auto max-w-3xl space-y-6 pb-4">
+          <div className="mx-auto max-w-3xl space-y-5 pb-3">
             {messages.map((msg, idx) => {
               const isLast = idx === messages.length - 1;
               const isActivelyStreaming = isLast && msg.role === 'assistant' && isStreaming;
@@ -275,8 +289,8 @@ export default function ChatWorkspace({
               if (msg.role === 'user') {
                 return (
                   <div key={msg.id} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-slate-900">
-                      <div className="mb-1.5 flex items-center justify-end gap-2 text-[11px] text-slate-500 tabular-nums">
+                    <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-indigo-400/30 bg-gradient-to-br from-indigo-600/30 to-sky-600/20 px-4 py-3 text-slate-100 shadow-[0_6px_20px_rgba(30,41,59,0.4)]">
+                      <div className="mb-1.5 flex items-center justify-end gap-2 text-[11px] text-indigo-200/80 tabular-nums">
                         <span>Bapak/Ibu Guru</span>
                         {msg.classContext && (
                           <>
@@ -293,11 +307,11 @@ export default function ChatWorkspace({
                           {msg.attachments.map((att) => (
                             <div
                               key={att.id}
-                              className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700"
+                              className="flex items-center gap-2 rounded-lg border border-white/15 bg-slate-950/50 px-3 py-1.5 text-xs text-slate-200"
                             >
-                              <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                              <FileText className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
                               <span className="truncate font-medium">{att.name}</span>
-                              <span className="font-mono text-[11px] text-slate-500 shrink-0 tabular-nums">
+                              <span className="font-mono text-[11px] text-slate-400 shrink-0 tabular-nums">
                                 {formatFileSize(att.size)}
                               </span>
                             </div>
@@ -305,7 +319,7 @@ export default function ChatWorkspace({
                         </div>
                       )}
 
-                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
                         {msg.content}
                       </p>
                     </div>
@@ -313,93 +327,111 @@ export default function ChatWorkspace({
                 );
               }
 
+              const docMeta = inferTitleAndCategory(msg.content);
+
               return (
-                <div
-                  key={msg.id}
-                  className="rounded-xl border border-slate-200 bg-white px-5 py-4 sm:px-6 sm:py-5"
-                >
-                  <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 text-xs text-slate-500 tabular-nums">
-                    <div className="flex items-center gap-2">
-                      <span className="font-display font-semibold text-slate-900">JARVIS</span>
-                      <span aria-hidden="true">·</span>
-                      <span>Asisten PJOK</span>
-                    </div>
-                    <span>{isActivelyStreaming ? 'Menyusun jawaban...' : timestamp}</span>
+                <div key={msg.id} className="flex items-start gap-3">
+                  <div className="hidden sm:block pt-0.5 shrink-0">
+                    <JarvisHologram active={isActivelyStreaming} compact />
                   </div>
 
-                  {msg.isError ? (
-                    <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-3 text-sm text-red-800">
-                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-600" />
-                      <p>{msg.content}</p>
+                  <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-cyan-400/20 bg-[#0D1833]/85 px-4 py-4 sm:px-5 sm:py-4.5 shadow-[0_8px_28px_rgba(2,6,23,0.45)]">
+                    <div className="mb-3 flex items-center justify-between gap-2 border-b border-white/10 pb-2 text-xs text-slate-400 tabular-nums">
+                      <div className="flex items-center gap-2">
+                        <span className="font-display font-semibold text-cyan-300">JARVIS</span>
+                        <span aria-hidden="true">·</span>
+                        <span>Asisten PJOK</span>
+                      </div>
+                      <span>{isActivelyStreaming ? 'Menyusun jawaban...' : timestamp}</span>
                     </div>
-                  ) : msg.content ? (
-                    <MarkdownRenderer content={msg.content} />
-                  ) : (
-                    <div className="space-y-2 py-1" aria-label="Memuat respons">
-                      <div className="h-3.5 w-3/4 rounded bg-slate-100" />
-                      <div className="h-3.5 w-1/2 rounded bg-slate-100" />
-                    </div>
-                  )}
 
-                  {!isActivelyStreaming && !msg.isError && msg.content.trim().length > 0 && (
-                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(msg.id, msg.content)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        {copiedId === msg.id ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-700" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                        {copiedId === msg.id ? 'Tersalin' : 'Salin'}
-                      </button>
+                    {msg.isError ? (
+                      <div className="flex items-start gap-2.5 rounded-lg border border-rose-500/35 bg-rose-950/40 px-3.5 py-3 text-sm text-rose-200">
+                        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-400" />
+                        <p>{msg.content}</p>
+                      </div>
+                    ) : msg.content ? (
+                      <MarkdownRenderer content={msg.content} variant="dark" />
+                    ) : (
+                      <div className="space-y-2 py-1" aria-label="Memuat respons">
+                        <div className="h-3.5 w-3/4 rounded bg-white/10" />
+                        <div className="h-3.5 w-1/2 rounded bg-white/10" />
+                      </div>
+                    )}
 
-                      <button
-                        type="button"
-                        onClick={() => handleSave(msg.id, msg.content)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        {savedId === msg.id ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-700" />
-                        ) : (
-                          <BookmarkPlus className="h-3.5 w-3.5" />
-                        )}
-                        {savedId === msg.id ? 'Tersimpan di Arsip' : 'Simpan ke Arsip'}
-                      </button>
+                    {/* Document Ready Action Card (inspired by screenshot's embedded document card) */}
+                    {!isActivelyStreaming && !msg.isError && msg.content.trim().length > 0 && (
+                      <div className="mt-4 rounded-xl border border-white/10 bg-[#081126]/90 p-3 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-cyan-400/25 bg-cyan-500/10 text-cyan-300">
+                            <FileText className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-slate-100 truncate max-w-[240px]">
+                              {docMeta.title}
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              Siap cetak A4 · Kop {school.sekolah}
+                            </p>
+                          </div>
+                        </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const { title } = inferTitleAndCategory(msg.content);
-                          onOpenPrintPreview(title, msg.content);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <Printer className="h-3.5 w-3.5" />
-                        Cetak / Kop Resmi
-                      </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(msg.id, msg.content)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            {copiedId === msg.id ? (
+                              <Check className="h-3.5 w-3.5 text-cyan-300" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                            {copiedId === msg.id ? 'Tersalin' : 'Salin'}
+                          </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const { title } = inferTitleAndCategory(msg.content);
-                          downloadWordDocument({
-                            title,
-                            markdown: msg.content,
-                            includeKop: true,
-                            includeSignature: true,
-                            school,
-                          });
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <FileDown className="h-3.5 w-3.5" />
-                        Unduh Word
-                      </button>
-                    </div>
-                  )}
+                          <button
+                            type="button"
+                            onClick={() => handleSave(msg.id, msg.content)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            {savedId === msg.id ? (
+                              <Check className="h-3.5 w-3.5 text-cyan-300" />
+                            ) : (
+                              <BookmarkPlus className="h-3.5 w-3.5" />
+                            )}
+                            {savedId === msg.id ? 'Tersimpan' : 'Arsipkan'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onOpenPrintPreview(docMeta.title, msg.content)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-500/15 px-2.5 py-1.5 text-xs font-medium text-cyan-100 hover:bg-cyan-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            Cetak
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadWordDocument({
+                                title: docMeta.title,
+                                markdown: msg.content,
+                                includeKop: true,
+                                includeSignature: true,
+                                school,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-100 hover:bg-indigo-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <FileDown className="h-3.5 w-3.5" />
+                            Word
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -409,12 +441,28 @@ export default function ChatWorkspace({
       </div>
 
       {/* Bottom Composer Dock */}
-      <div className="shrink-0 border-t border-slate-200 bg-white px-4 sm:px-8 py-3.5">
+      <div className="shrink-0 border-t border-white/10 bg-[#081125]/90 px-4 sm:px-5 py-3">
         <div className="mx-auto max-w-3xl space-y-2.5">
-          {/* Class / Fase Quick Filter Bar */}
+          {/* Quick Follow-Up Action Bar (when chat has replies) */}
+          {messages.length > 0 && !isStreaming && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {FOLLOW_UP_PROMPTS.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => onSendMessage(item.prompt, [])}
+                  className="rounded-lg border border-white/10 bg-[#101D3B]/90 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-400/40 hover:text-cyan-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Class / Fase Quick Selector */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div
-              className="flex items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1"
+              className="flex items-center gap-1 overflow-x-auto rounded-lg bg-[#0C1630] p-1 border border-white/10"
               role="group"
               aria-label="Pilih fokus kelas dan fase"
             >
@@ -427,8 +475,8 @@ export default function ChatWorkspace({
                     onClick={() => onSelectClassId(cls.id)}
                     className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
-                        ? 'bg-white text-slate-950 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-gradient-to-r from-cyan-500/30 to-indigo-500/30 text-white border border-cyan-400/40'
+                        : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
                     {cls.shortLabel}
@@ -440,20 +488,20 @@ export default function ChatWorkspace({
             <button
               type="button"
               onClick={onOpenCpVault}
-              className="text-xs text-slate-500 hover:text-emerald-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+              className="text-xs text-slate-400 hover:text-cyan-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
             >
               {activeCpCount > 0 ? `Rujukan: ${activeCpCount} CP aktif` : 'Belum ada dokumen CP'}
             </button>
           </div>
 
           {uploadError && (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/35 bg-rose-950/40 px-3 py-2 text-xs text-rose-200">
               <span>{uploadError}</span>
               <button
                 type="button"
                 onClick={() => setUploadError(null)}
                 aria-label="Tutup pesan galat"
-                className="text-red-500 hover:text-red-800 cursor-pointer"
+                className="text-rose-300 hover:text-white cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -465,11 +513,11 @@ export default function ChatWorkspace({
               {attachments.map((att) => (
                 <div
                   key={att.id}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
+                  className="inline-flex items-center gap-2 rounded-lg border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-1.5 text-xs text-cyan-100"
                 >
-                  <FileText className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+                  <FileText className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
                   <span className="max-w-[180px] truncate font-medium">{att.name}</span>
-                  <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  <span className="font-mono text-[11px] text-cyan-200/70 tabular-nums">
                     {formatFileSize(att.size)}
                   </span>
                   <button
@@ -478,7 +526,7 @@ export default function ChatWorkspace({
                       setAttachments((prev) => prev.filter((item) => item.id !== att.id))
                     }
                     aria-label={`Hapus lampiran ${att.name}`}
-                    className="text-slate-400 hover:text-slate-800 cursor-pointer"
+                    className="text-cyan-200/70 hover:text-white cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -489,7 +537,7 @@ export default function ChatWorkspace({
 
           <form
             onSubmit={handleSubmit}
-            className="flex items-end gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 focus-within:border-emerald-700 focus-within:ring-1 focus-within:ring-emerald-700/20"
+            className="flex items-end gap-2 rounded-xl border border-white/15 bg-[#0D1833]/90 px-3 py-2 focus-within:border-cyan-400/60 focus-within:shadow-[0_0_0_2px_rgba(34,211,238,0.14)] transition-all"
           >
             <input
               ref={fileInputRef}
@@ -504,7 +552,7 @@ export default function ChatWorkspace({
               onClick={() => fileInputRef.current?.click()}
               title="Lampirkan dokumen CP (PDF, gambar, atau teks)"
               aria-label="Lampirkan berkas"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-cyan-300 transition-colors cursor-pointer"
             >
               <Paperclip className="h-4 w-4" />
             </button>
@@ -520,15 +568,15 @@ export default function ChatWorkspace({
                   handleSubmit();
                 }
               }}
-              placeholder="Tulis permintaan Bapak/Ibu Guru di sini (misal: Buatkan ATP Kelas III materi senam lantai)..."
-              className="max-h-40 flex-1 resize-none bg-transparent py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              placeholder="Tulis permintaan Bapak/Ibu Guru di sini (misal: Buatkan Modul Ajar Kelas IV materi senam lantai)..."
+              className="max-h-36 flex-1 resize-none bg-transparent py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
             />
 
             {isStreaming ? (
               <button
                 type="button"
                 onClick={onStopStreaming}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-medium text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/20 px-3.5 text-xs font-medium text-rose-100 hover:bg-rose-500/30 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
                 Hentikan
@@ -537,7 +585,7 @@ export default function ChatWorkspace({
               <button
                 type="submit"
                 disabled={!input.trim() && attachments.length === 0}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-emerald-700 px-4 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 text-xs font-semibold text-white shadow-[0_0_20px_rgba(34,211,238,0.28)] hover:from-cyan-400 hover:to-indigo-400 disabled:opacity-35 disabled:cursor-not-allowed transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5" />
                 Kirim

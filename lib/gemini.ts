@@ -18,4 +18,4 @@ export function getGeminiClient(): GoogleGenAI {
   });
 }
 
-export const JARVIS_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-4-hydrogen';
+export const JARVIS_MODEL = 'gemini-4-hydrogen';

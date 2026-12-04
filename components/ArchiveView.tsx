@@ -63,13 +63,13 @@ export default function ArchiveView({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-slate-50 px-4 sm:px-8 py-6">
-      <div className="mx-auto max-w-4xl space-y-6 pb-8">
+    <div className="h-full overflow-y-auto rounded-2xl jarvis-glass px-4 sm:px-6 py-6">
+      <div className="mx-auto max-w-3xl space-y-5 pb-6">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-950">
+          <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white">
             Arsip Dokumen PJOK
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-400">
             Kumpulan modul ajar, ATP, kisi-kisi asesmen, rubrik, jurnal, dan ide permainan yang
             Bapak/Ibu Guru simpan dari JARVIS.
           </p>
@@ -77,19 +77,19 @@ export default function ArchiveView({
 
         {/* Search & Filter Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <div className="relative flex-1 min-w-[210px] max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari judul, materi, atau kelas..."
-              className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none"
+              className="w-full rounded-lg border border-white/15 bg-[#091228] pl-9 pr-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
             />
           </div>
 
           <div
-            className="flex items-center gap-1 overflow-x-auto rounded-lg bg-slate-200/70 p-1"
+            className="flex items-center gap-1 overflow-x-auto rounded-lg border border-white/10 bg-[#0A1328] p-1"
             role="group"
             aria-label="Filter kategori arsip"
           >
@@ -102,8 +102,8 @@ export default function ArchiveView({
                   onClick={() => setFilter(opt.id)}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-white text-slate-950 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-cyan-500/30 to-indigo-500/30 text-white border border-cyan-400/35'
+                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
                   {opt.label}
@@ -115,40 +115,40 @@ export default function ArchiveView({
 
         {/* Archive List */}
         {documents.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white px-6 py-14 text-center">
-            <FolderOpen className="mx-auto h-8 w-8 text-slate-300" />
-            <h2 className="mt-3 font-display text-base font-semibold text-slate-900">
+          <div className="rounded-xl border border-white/10 bg-[#0B152D]/85 px-6 py-14 text-center">
+            <FolderOpen className="mx-auto h-8 w-8 text-slate-600" />
+            <h2 className="mt-3 font-display text-base font-semibold text-white">
               Arsip dokumen masih kosong
             </h2>
-            <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
-              Klik tombol &ldquo;Simpan ke Arsip&rdquo; di bawah jawaban JARVIS mana pun untuk
-              menyimpannya agar mudah dicetak atau diunduh kembali kapan saja.
+            <p className="mt-1 text-xs text-slate-400 max-w-md mx-auto">
+              Klik tombol &ldquo;Arsipkan&rdquo; di bawah jawaban JARVIS mana pun untuk menyimpannya
+              agar mudah dicetak atau diunduh kembali kapan saja.
             </p>
             <button
               type="button"
               onClick={onGoToGenerator}
-              className="mt-5 inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800 transition-colors cursor-pointer"
+              className="mt-5 inline-flex items-center rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 py-2 text-xs font-semibold text-white hover:from-cyan-400 hover:to-indigo-400 transition-all cursor-pointer"
             >
               Buat Dokumen Pertama
             </button>
           </div>
         ) : filteredDocs.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
-            <p className="text-sm font-medium text-slate-900">Tidak ada dokumen yang cocok</p>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className="rounded-xl border border-white/10 bg-[#0B152D]/85 px-6 py-12 text-center">
+            <p className="text-sm font-medium text-white">Tidak ada dokumen yang cocok</p>
+            <p className="mt-1 text-xs text-slate-400">
               Coba ubah kata kunci pencarian atau pilih kategori &ldquo;Semua&rdquo;.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-[#0B152D]/85 overflow-hidden">
             {filteredDocs.map((doc) => (
               <article
                 key={doc.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50/70 transition-colors"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 hover:bg-white/[0.03] transition-colors"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums">
-                    <span className="font-medium text-emerald-700">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 tabular-nums">
+                    <span className="font-medium text-cyan-300">
                       {CATEGORY_LABELS[doc.category]}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -162,10 +162,10 @@ export default function ArchiveView({
                       })}
                     </span>
                   </div>
-                  <h2 className="mt-1 font-display text-sm font-semibold text-slate-950 truncate">
+                  <h2 className="mt-1 font-display text-sm font-semibold text-white truncate">
                     {doc.title}
                   </h2>
-                  <p className="mt-1 text-xs text-slate-600 line-clamp-2">
+                  <p className="mt-1 text-xs text-slate-400 line-clamp-2">
                     {doc.content.replace(/[#*|`>-]/g, ' ').replace(/\s+/g, ' ').trim()}
                   </p>
                 </div>
@@ -174,7 +174,7 @@ export default function ArchiveView({
                   <button
                     type="button"
                     onClick={() => onOpenPrintPreview(doc.title, doc.content)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-100 hover:bg-cyan-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Printer className="h-3.5 w-3.5" />
                     Cetak
@@ -190,7 +190,7 @@ export default function ArchiveView({
                         school,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-100 hover:bg-indigo-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <FileDown className="h-3.5 w-3.5" />
                     Word
@@ -199,10 +199,10 @@ export default function ArchiveView({
                     type="button"
                     onClick={() => handleCopy(doc.id, doc.content)}
                     aria-label="Salin dokumen"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     {copiedId === doc.id ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-700" />
+                      <Check className="h-3.5 w-3.5 text-cyan-300" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
@@ -211,7 +211,7 @@ export default function ArchiveView({
                     type="button"
                     onClick={() => onDeleteDocument(doc.id)}
                     aria-label="Hapus dari arsip"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-500/15 hover:text-rose-300 transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

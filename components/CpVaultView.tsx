@@ -83,40 +83,40 @@ export default function CpVaultView({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-slate-50 px-4 sm:px-8 py-6">
-      <div className="mx-auto max-w-4xl space-y-6 pb-8">
+    <div className="h-full overflow-y-auto rounded-2xl jarvis-glass px-4 sm:px-6 py-6">
+      <div className="mx-auto max-w-3xl space-y-5 pb-6">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-950">
+          <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-white">
             Dokumen Capaian Pembelajaran (CP) Resmi
           </h1>
-          <p className="mt-1 text-sm text-slate-600 max-w-2xl">
+          <p className="mt-1 text-sm text-slate-400">
             JARVIS tidak akan mengarang isi Capaian Pembelajaran. Unggah dokumen CP resmi PJOK
-            (PDF, foto/scan halaman, atau salinan teks) agar setiap TP, ATP, modul ajar, dan
-            kisi-kisi asesmen mengacu tepat pada dokumen resmi Bapak/Ibu Guru.
+            (PDF, foto/scan halaman, atau teks) agar setiap TP, ATP, modul ajar, dan kisi-kisi
+            mengacu akurat pada dokumen resmi Bapak/Ibu Guru.
           </p>
         </div>
 
         {/* Upload Area */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4">
+        <div className="rounded-xl border border-white/10 bg-[#0B152D]/85 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-sm font-semibold text-slate-900">
+              <h2 className="font-display text-sm font-semibold text-white">
                 Tambah Dokumen CP Rujukan
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-400 mt-0.5">
                 Mendukung PDF, gambar (PNG/JPG), atau teks (.txt/.md), maksimal 4 MB per berkas.
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              <label htmlFor="cp-fase-select" className="text-xs text-slate-600 whitespace-nowrap">
+              <label htmlFor="cp-fase-select" className="text-xs text-slate-400 whitespace-nowrap">
                 Target Fase:
               </label>
               <select
                 id="cp-fase-select"
                 value={selectedFase}
                 onChange={(e) => setSelectedFase(e.target.value as FaseId)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-900 focus:border-emerald-700 focus:bg-white focus:outline-none"
+                className="rounded-lg border border-white/15 bg-[#081022] px-3 py-1.5 text-xs font-medium text-slate-100 focus:border-cyan-400/60 focus:outline-none"
               >
                 {FASE_CHOICES.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -128,8 +128,8 @@ export default function CpVaultView({
           </div>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-lg border border-rose-500/35 bg-rose-950/40 px-3.5 py-2.5 text-xs text-rose-200">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-400" />
               <span>{error}</span>
             </div>
           )}
@@ -146,13 +146,13 @@ export default function CpVaultView({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-center hover:border-emerald-700 hover:bg-emerald-50/30 transition-colors cursor-pointer"
+              className="flex flex-col items-center justify-center rounded-xl border border-dashed border-cyan-400/35 bg-cyan-500/5 px-4 py-6 text-center hover:border-cyan-400/70 hover:bg-cyan-500/10 transition-colors cursor-pointer"
             >
-              <Upload className="h-5 w-5 text-emerald-700" />
-              <span className="mt-2 text-sm font-medium text-slate-900">
+              <Upload className="h-5 w-5 text-cyan-300" />
+              <span className="mt-2 text-sm font-medium text-white">
                 Unggah File CP (PDF / Foto / Teks)
               </span>
-              <span className="mt-0.5 text-xs text-slate-500">
+              <span className="mt-0.5 text-xs text-slate-400">
                 Klik untuk memilih dokumen dari perangkat
               </span>
             </button>
@@ -160,22 +160,22 @@ export default function CpVaultView({
             <button
               type="button"
               onClick={() => setShowManualForm((prev) => !prev)}
-              className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-6 text-center hover:border-emerald-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="flex flex-col items-center justify-center rounded-xl border border-white/10 bg-[#081022]/90 px-4 py-6 text-center hover:border-indigo-400/50 hover:bg-indigo-500/10 transition-colors cursor-pointer"
             >
-              <Plus className="h-5 w-5 text-slate-700" />
-              <span className="mt-2 text-sm font-medium text-slate-900">
+              <Plus className="h-5 w-5 text-indigo-300" />
+              <span className="mt-2 text-sm font-medium text-white">
                 Tempel Teks CP Secara Manual
               </span>
-              <span className="mt-0.5 text-xs text-slate-500">
-                Salin-tempel langsung redaksi CP resmi dari surat keputusan
+              <span className="mt-0.5 text-xs text-slate-400">
+                Salin-tempel langsung redaksi CP resmi
               </span>
             </button>
           </div>
 
           {showManualForm && (
-            <form onSubmit={handleManualSave} className="space-y-3 border-t border-slate-100 pt-4">
+            <form onSubmit={handleManualSave} className="space-y-3 border-t border-white/10 pt-4">
               <div>
-                <label htmlFor="manual-cp-title" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="manual-cp-title" className="block text-xs font-medium text-slate-300 mb-1">
                   Judul Rujukan CP
                 </label>
                 <input
@@ -184,11 +184,11 @@ export default function CpVaultView({
                   value={manualTitle}
                   onChange={(e) => setManualTitle(e.target.value)}
                   placeholder="Contoh: CP PJOK Fase A — BSKAP Kemendikdasmen"
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-white/15 bg-[#081022] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="manual-cp-text" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="manual-cp-text" className="block text-xs font-medium text-slate-300 mb-1">
                   Teks Capaian Pembelajaran Resmi
                 </label>
                 <textarea
@@ -198,20 +198,20 @@ export default function CpVaultView({
                   value={manualText}
                   onChange={(e) => setManualText(e.target.value)}
                   placeholder="Tempelkan redaksi lengkap CP PJOK beserta elemennya di sini..."
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-white/15 bg-[#081022] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowManualForm(false)}
-                  className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800 cursor-pointer"
+                  className="rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 py-2 text-xs font-semibold text-white hover:from-cyan-400 hover:to-indigo-400 cursor-pointer"
                 >
                   Simpan Teks CP
                 </button>
@@ -221,23 +221,23 @@ export default function CpVaultView({
         </div>
 
         {/* Uploaded Documents Table */}
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-            <h2 className="font-display text-sm font-semibold text-slate-900">
+        <div className="rounded-xl border border-white/10 bg-[#0B152D]/85 overflow-hidden">
+          <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+            <h2 className="font-display text-sm font-semibold text-white">
               Daftar Dokumen CP Tersimpan
             </h2>
-            <span className="font-mono text-xs text-slate-500 tabular-nums">
+            <span className="font-mono text-xs text-cyan-300 tabular-nums">
               {documents.filter((d) => d.active).length} aktif / {documents.length} total
             </span>
           </div>
 
           {documents.length === 0 ? (
             <div className="px-6 py-12 text-center">
-              <FileText className="mx-auto h-7 w-7 text-slate-300" />
-              <p className="mt-3 text-sm font-medium text-slate-900">
+              <FileText className="mx-auto h-7 w-7 text-slate-600" />
+              <p className="mt-3 text-sm font-medium text-slate-200">
                 Belum ada dokumen CP resmi yang diunggah
               </p>
-              <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
+              <p className="mt-1 text-xs text-slate-400 max-w-md mx-auto">
                 Saat dokumen CP belum tersedia, JARVIS tetap bisa membantu menyusun draf dan akan
                 mengingatkan Bapak/Ibu Guru apabila diperlukan kutipan CP resmi.
               </p>
@@ -245,7 +245,7 @@ export default function CpVaultView({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs tabular-nums">
-                <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <thead className="border-b border-white/10 bg-[#081022] text-slate-400">
                   <tr>
                     <th className="px-5 py-3 font-medium">Nama Dokumen</th>
                     <th className="px-4 py-3 font-medium">Fase</th>
@@ -254,14 +254,14 @@ export default function CpVaultView({
                     <th className="px-5 py-3 font-medium text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-white/10">
                   {documents.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr key={doc.id} className="hover:bg-white/[0.03] transition-colors">
                       <td className="px-5 py-3.5">
-                        <div className="font-medium text-slate-900 max-w-xs truncate">
+                        <div className="font-medium text-slate-100 max-w-xs truncate">
                           {doc.name}
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-[11px] text-slate-400 mt-0.5">
                           Diunggah{' '}
                           {new Date(doc.uploadedAt).toLocaleDateString('id-ID', {
                             day: 'numeric',
@@ -270,10 +270,10 @@ export default function CpVaultView({
                           })}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700 whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-slate-300 whitespace-nowrap">
                         {doc.fase === 'ALL' ? 'Fase A, B, C' : `Fase ${doc.fase}`}
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono text-slate-600 whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-right font-mono text-slate-400 whitespace-nowrap">
                         {formatFileSize(doc.size)}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
@@ -281,7 +281,7 @@ export default function CpVaultView({
                           type="button"
                           onClick={() => onToggleActive(doc.id)}
                           className={`inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer ${
-                            doc.active ? 'text-emerald-700' : 'text-slate-500'
+                            doc.active ? 'text-cyan-300' : 'text-slate-500'
                           }`}
                         >
                           {doc.active ? (
@@ -297,7 +297,7 @@ export default function CpVaultView({
                           type="button"
                           onClick={() => onDeleteDocument(doc.id)}
                           aria-label={`Hapus ${doc.name}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-rose-500/15 hover:text-rose-300 transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

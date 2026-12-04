@@ -45,16 +45,33 @@ export function markdownToPrintHtml(markdown: string): string {
     const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
-      const content = formatInlineMarkdown(headingMatch[2]);
-      const sizes: Record<number, string> = {
-        1: '15pt',
-        2: '13pt',
-        3: '11.5pt',
-        4: '11pt',
-      };
-      htmlParts.push(
-        `<h${level} style="font-size:${sizes[level]};font-weight:700;margin:14px 0 6px;color:#0f172a;">${content}</h${level}>`
-      );
+      const rawHeadingText = headingMatch[2].trim();
+      const content = formatInlineMarkdown(rawHeadingText);
+      const isTemplateSectionBand =
+        level >= 2 &&
+        /^(IDENTITAS|A\.\s*Identifikasi|B\.\s*Desain Pembelajaran|C\.\s*Pengalaman Belajar|D\.\s*Asesmen Pembelajaran)/i.test(
+          rawHeadingText
+        );
+
+      if (isTemplateSectionBand) {
+        htmlParts.push(
+          `<div style="background:#facc15;border:1px solid #0f172a;padding:5px 10px;font-size:11pt;font-weight:700;margin:14px 0 0;color:#0f172a;">${content}</div>`
+        );
+      } else {
+        const sizes: Record<number, string> = {
+          1: '14pt',
+          2: '12.5pt',
+          3: '11.5pt',
+          4: '11pt',
+        };
+        const align =
+          level === 1 && /PERENCANAAN PEMBELAJARAN MENDALAM/i.test(rawHeadingText)
+            ? 'text-align:center;'
+            : '';
+        htmlParts.push(
+          `<h${level} style="font-size:${sizes[level]};font-weight:700;margin:14px 0 6px;color:#0f172a;${align}">${content}</h${level}>`
+        );
+      }
       i++;
       continue;
     }

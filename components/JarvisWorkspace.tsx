@@ -2,15 +2,21 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  MessageSquare,
-  SlidersHorizontal,
-  FileText,
-  Archive,
   Plus,
   Trash2,
   Menu,
   X,
   Database,
+  BookOpen,
+  ListChecks,
+  ClipboardCheck,
+  Trophy,
+  FileSpreadsheet,
+  FileText,
+  ChevronRight,
+  MapPin,
+  Printer,
+  FolderOpen,
 } from 'lucide-react';
 import ChatWorkspace from './ChatWorkspace';
 import QuickGeneratorView from './QuickGeneratorView';
@@ -18,6 +24,7 @@ import CpVaultView from './CpVaultView';
 import ArchiveView from './ArchiveView';
 import PrintDocumentModal from './PrintDocumentModal';
 import SupabaseSetupModal from './SupabaseSetupModal';
+import { WaveformBars } from './JarvisHologram';
 import {
   ChatAttachment,
   ChatMessage,
@@ -30,6 +37,7 @@ import {
   TaskCategory,
   WorkspaceTab,
 } from '@/lib/types';
+import { QUICK_STARTERS } from '@/lib/jarvis-prompt';
 
 const STORAGE_KEYS = {
   sessions: 'jarvis_pjok_sessions_v1',
@@ -37,6 +45,8 @@ const STORAGE_KEYS = {
   archive: 'jarvis_pjok_archive_v1',
   school: 'jarvis_pjok_school_v1',
 };
+
+const TEACHER_CLASSES = CLASS_OPTIONS.filter((c) => c.id !== 'all');
 
 function createEmptySession(classId = 'all'): ChatSession {
   return {
@@ -64,30 +74,28 @@ function safeWriteStorage(key: string, value: unknown) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Ignore storage quota errors (e.g. large PDF base64 stays in session memory)
+    // Ignore storage quota errors
   }
 }
 
-const NAV_ITEMS: Array<{
-  id: WorkspaceTab;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  { id: 'chat', label: 'Asisten Chat', icon: MessageSquare },
-  { id: 'generator', label: 'Generator Cepat', icon: SlidersHorizontal },
-  { id: 'cp', label: 'Dokumen CP Resmi', icon: FileText },
-  { id: 'arsip', label: 'Arsip Dokumen', icon: Archive },
+const TOP_NAV_ITEMS: Array<{ id: WorkspaceTab; label: string }> = [
+  { id: 'chat', label: 'Asisten Chat' },
+  { id: 'generator', label: 'Generator' },
+  { id: 'cp', label: 'Dokumen CP' },
+  { id: 'arsip', label: 'Arsip' },
 ];
-
-const VIEW_TITLES: Record<WorkspaceTab, string> = {
-  chat: 'Asisten Chat',
-  generator: 'Generator Cepat',
-  cp: 'Dokumen CP Resmi',
-  arsip: 'Arsip Dokumen',
-};
 
 export default function JarvisWorkspace() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('chat');
+  const [generatorPreset, setGeneratorPreset] = useState<{
+    category: TaskCategory;
+    docType: string;
+    nonce: number;
+  }>({
+    category: 'perangkat',
+    docType: 'Modul Ajar Pembelajaran Mendalam',
+    nonce: 0,
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [sessions, setSessions] = useState<ChatSession[]>(() => [createEmptySession()]);
@@ -196,7 +204,6 @@ export default function JarvisWorkspace() {
     }
   }, [hydrateFromLocal]);
 
-  // Load workspace from Supabase (or local fallback) once on mount
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
       void loadWorkspace();
@@ -204,10 +211,8 @@ export default function JarvisWorkspace() {
     return () => window.cancelAnimationFrame(frameId);
   }, [loadWorkspace]);
 
-  // Persist changes after hydration
   useEffect(() => {
     if (!hydrated) return;
-    // Strip large base64 attachments from old chat history before persisting to localStorage
     const lightSessions = sessions.map((s) => ({
       ...s,
       messages: s.messages.map((m) => ({
@@ -238,6 +243,12 @@ export default function JarvisWorkspace() {
 
   const activeSession =
     sessions.find((s) => s.id === activeSessionId) ?? sessions[0];
+
+  const openGeneratorTool = (category: TaskCategory, docType = 'Modul Ajar Pembelajaran Mendalam') => {
+    setGeneratorPreset({ category, docType, nonce: Date.now() });
+    setActiveTab('generator');
+    setMobileMenuOpen(false);
+  };
 
   const handleNewChat = useCallback(() => {
     if (isStreaming) {
@@ -271,7 +282,7 @@ export default function JarvisWorkspace() {
           body: JSON.stringify(session),
         });
       } catch {
-        // Keep local copy even if transient network error occurs
+        // Keep local copy on transient failure
       }
     },
     [dbStatus.tablesReady]
@@ -392,7 +403,7 @@ export default function JarvisWorkspace() {
             const data = (await response.json()) as { error?: string };
             if (data.error) errMsg = data.error;
           } catch {
-            // keep fallback error
+            // keep fallback
           }
           throw new Error(errMsg);
         }
@@ -448,6 +459,7 @@ export default function JarvisWorkspace() {
             }
           }
         }
+
         const finalTitle =
           derivedTitle ??
           sessions.find((s) => s.id === targetSessionId)?.title ??
@@ -514,7 +526,7 @@ export default function JarvisWorkspace() {
     setSessions((prev) => [fresh, ...prev]);
     setActiveSessionId(fresh.id);
     setActiveTab('chat');
-    // Dispatch immediately with fresh empty prior messages
+    setMobileMenuOpen(false);
     void sendToJarvis(fresh.id, [], prompt, [], classId);
   };
 
@@ -600,86 +612,155 @@ export default function JarvisWorkspace() {
   };
 
   const activeCpCount = cpDocuments.filter((d) => d.active).length;
+  const activeClassObj =
+    CLASS_OPTIONS.find((c) => c.id === activeSession?.classId) ?? CLASS_OPTIONS[0];
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col bg-white border-r border-slate-200">
-      {/* Sidebar Brand Header */}
-      <div className="flex h-14 items-center justify-between px-4 border-b border-slate-200 shrink-0">
-        <span className="font-display text-base font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0">
-          JARVIS PJOK
-        </span>
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-label="Tutup menu samping"
-          className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+  // Real readiness ring calculation based on actual user data (CP docs + Saved Archive + Active Chat)
+  const readinessSteps =
+    (activeCpCount > 0 ? 1 : 0) +
+    (archiveDocs.length > 0 ? 1 : 0) +
+    (dbStatus.tablesReady ? 1 : 0);
+  const ringCircumference = 2 * Math.PI * 26;
+  const ringOffset = ringCircumference * (1 - readinessSteps / 3);
 
-      {/* Primary New Chat Action */}
-      <div className="p-3.5 shrink-0">
-        <button
-          type="button"
-          onClick={handleNewChat}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3.5 py-2.5 text-xs font-medium text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          Percakapan Baru
-        </button>
-      </div>
+  const AI_TOOLS_GRID = [
+    {
+      label: 'Modul Ajar',
+      icon: BookOpen,
+      onClick: () => openGeneratorTool('perangkat', 'Modul Ajar Pembelajaran Mendalam'),
+    },
+    {
+      label: 'TP & ATP',
+      icon: ListChecks,
+      onClick: () =>
+        openGeneratorTool('perangkat', 'TP (Tujuan Pembelajaran) & ATP (Alur Tujuan Pembelajaran)'),
+    },
+    {
+      label: 'Asesmen',
+      icon: ClipboardCheck,
+      onClick: () => openGeneratorTool('asesmen'),
+    },
+    {
+      label: 'Permainan',
+      icon: Trophy,
+      onClick: () => openGeneratorTool('permainan'),
+    },
+    {
+      label: 'Administrasi',
+      icon: FileSpreadsheet,
+      onClick: () => openGeneratorTool('administrasi'),
+    },
+    {
+      label: 'Dokumen CP',
+      icon: FileText,
+      onClick: () => {
+        setActiveTab('cp');
+        setMobileMenuOpen(false);
+      },
+    },
+  ];
 
-      {/* Primary Workspace Navigation */}
-      <nav className="px-3 space-y-0.5 shrink-0" aria-label="Menu utama">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          const countLabel =
-            item.id === 'cp' && activeCpCount > 0
-              ? String(activeCpCount)
-              : item.id === 'arsip' && archiveDocs.length > 0
-                ? String(archiveDocs.length)
-                : null;
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setActiveTab(item.id);
-                setMobileMenuOpen(false);
-              }}
-              className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
-                active
-                  ? 'bg-slate-100 text-slate-950'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`}
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <Icon
-                  className={`h-4 w-4 shrink-0 ${
-                    active ? 'text-emerald-700' : 'text-slate-400'
-                  }`}
-                />
-                <span className="truncate whitespace-nowrap">{item.label}</span>
-              </span>
-              {countLabel && (
-                <span className="font-mono text-xs text-slate-500 tabular-nums">
-                  {countLabel}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Recent Conversations */}
-      <div className="mt-5 flex flex-1 min-h-0 flex-col border-t border-slate-100 pt-4">
-        <div className="px-4 pb-2 text-xs font-medium text-slate-500">
-          Riwayat Percakapan
+  const leftRailContent = (
+    <div className="flex flex-col gap-3.5 pb-2">
+      {/* Greeting + Audio Waveform + Alat JARVIS 3x2 Grid */}
+      <section className="rounded-2xl jarvis-glass p-4 space-y-4">
+        <div>
+          <p className="font-display text-lg font-semibold text-white leading-snug">
+            Halo, <span className="text-cyan-300">Bapak/Ibu Guru</span>
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Apa yang ingin kita siapkan hari ini?
+          </p>
+          <div className="mt-3">
+            <WaveformBars active={isStreaming} />
+          </div>
         </div>
-        <div className="flex-1 overflow-y-auto px-3 space-y-0.5 pb-4">
+
+        <div className="rounded-xl border border-white/10 bg-[#081126]/80 p-3 space-y-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-slate-200">Alat JARVIS</span>
+            <span className="text-[11px] text-slate-400">PJOK SD</span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {AI_TOOLS_GRID.map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <button
+                  key={tool.label}
+                  type="button"
+                  onClick={tool.onClick}
+                  className="group flex flex-col items-center justify-center rounded-xl border border-white/10 bg-[#0E1A36]/90 px-1.5 py-2.5 text-center transition-all hover:border-cyan-400/45 hover:bg-cyan-500/10 cursor-pointer"
+                >
+                  <Icon className="h-4 w-4 text-cyan-300 transition-transform group-hover:scale-110" />
+                  <span className="mt-1.5 text-[11px] font-medium text-slate-200 whitespace-nowrap">
+                    {tool.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openGeneratorTool('perangkat', 'Modul Ajar Pembelajaran Mendalam')}
+            className="flex w-full items-center justify-between pt-1 text-xs font-medium text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer"
+          >
+            <span>Buka Generator Lengkap</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </section>
+
+      {/* Pintasan Cerdas (Smart Shortcuts) */}
+      <section className="rounded-2xl jarvis-glass p-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xs font-semibold tracking-wide text-slate-300">
+            Pintasan Cerdas
+          </h2>
+          <span className="text-[11px] text-slate-500">1-klik</span>
+        </div>
+
+        <div className="space-y-2">
+          {QUICK_STARTERS.map((starter) => (
+            <button
+              key={starter.id}
+              type="button"
+              disabled={isStreaming}
+              onClick={() =>
+                handleGenerateFromForm(
+                  starter.prompt,
+                  starter.recommendedClassId ?? activeSession?.classId ?? 'all'
+                )
+              }
+              className="group flex w-full items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#0A142B]/85 px-3 py-2.5 text-left hover:border-cyan-400/40 hover:bg-[#112144]/90 disabled:opacity-50 transition-all cursor-pointer"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-slate-100 truncate">
+                  {starter.title}
+                </p>
+                <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                  {starter.categoryLabel}
+                </p>
+              </div>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-cyan-300 transition-colors" />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Riwayat Percakapan */}
+      <section className="rounded-2xl jarvis-glass p-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xs font-semibold tracking-wide text-slate-300">
+            Riwayat Percakapan
+          </h2>
+          <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+            {sessions.length}
+          </span>
+        </div>
+
+        <div className="max-h-44 overflow-y-auto space-y-1 pr-0.5">
           {sessions.map((session) => {
             const isCurrent = activeTab === 'chat' && session.id === activeSession?.id;
             return (
@@ -694,10 +775,10 @@ export default function JarvisWorkspace() {
                     handleSelectSession(session.id);
                   }
                 }}
-                className={`group flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs transition-colors cursor-pointer ${
+                className={`group flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors cursor-pointer ${
                   isCurrent
-                    ? 'bg-emerald-50/70 text-emerald-950 font-medium'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'border border-cyan-400/35 bg-cyan-500/15 text-white font-medium'
+                    : 'border border-transparent text-slate-400 hover:bg-white/5 hover:text-slate-100'
                 }`}
               >
                 <span className="truncate">{session.title}</span>
@@ -705,7 +786,7 @@ export default function JarvisWorkspace() {
                   type="button"
                   onClick={(e) => handleDeleteSession(session.id, e)}
                   aria-label={`Hapus percakapan ${session.title}`}
-                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-red-50 hover:text-red-600 transition-opacity cursor-pointer"
+                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-rose-500/15 hover:text-rose-300 transition-opacity cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -713,119 +794,317 @@ export default function JarvisWorkspace() {
             );
           })}
         </div>
-      </div>
+      </section>
+    </div>
+  );
 
-      {/* School Context Footer */}
-      <div className="shrink-0 border-t border-slate-200 bg-slate-50/60 px-4 py-3.5 space-y-2.5">
+  const rightRailContent = (
+    <div className="flex flex-col gap-3.5 pb-2">
+      {/* School Identity & 6-Class Selector Card */}
+      <section className="rounded-2xl jarvis-glass p-4 space-y-3.5">
         <div>
-          <p className="font-display text-xs font-semibold text-slate-900 truncate">
+          <div className="flex items-center gap-1.5 text-[11px] text-cyan-300">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{school.kabupaten}</span>
+          </div>
+          <p className="mt-1 font-display text-sm font-semibold text-white truncate">
             {school.sekolah}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 truncate tabular-nums">
-            {school.kabupaten} · TA {school.tahunPelajaran}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-500 truncate">
-            Kelas I–VI · Kurikulum Merdeka
-          </p>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="font-display text-2xl font-bold tracking-tight text-white tabular-nums">
+              {school.tahunPelajaran}
+            </span>
+            <span className="text-[11px] text-slate-400 whitespace-nowrap">
+              Kurikulum Merdeka
+            </span>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setDbModalOpen(true);
-            setMobileMenuOpen(false);
-          }}
-          className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-        >
-          <span className="flex items-center gap-1.5 truncate">
-            <Database className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
-            <span className="truncate">
-              {dbStatus.checking
-                ? 'Memeriksa Supabase...'
-                : dbStatus.tablesReady
-                  ? 'Supabase Terhubung'
-                  : 'Pengaturan Supabase'}
-            </span>
+        {/* 6-Class Interactive Tile Strip */}
+        <div className="rounded-xl border border-white/10 bg-[#081126]/80 p-2">
+          <div className="grid grid-cols-6 gap-1">
+            {TEACHER_CLASSES.map((cls) => {
+              const active = activeSession?.classId === cls.id;
+              return (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => {
+                    handleSelectClassId(cls.id);
+                    setActiveTab('chat');
+                  }}
+                  title={`Pilih ${cls.label}`}
+                  className={`flex flex-col items-center justify-center rounded-lg py-2 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-b from-cyan-500/30 to-indigo-500/30 border border-cyan-400/50 text-white'
+                      : 'border border-transparent text-slate-400 hover:bg-white/5 hover:text-slate-100'
+                  }`}
+                >
+                  <span className="font-display text-xs font-semibold">{cls.kelas}</span>
+                  <span className="mt-0.5 font-mono text-[10px] text-cyan-300/80">
+                    {cls.fase}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 px-1 text-[11px] text-slate-400 leading-snug">
+            Fokus aktif: <span className="text-slate-200">{activeClassObj.label}</span>
+          </p>
+        </div>
+      </section>
+
+      {/* Real Workspace Summary Card (Circular Ring + Live Counts) */}
+      <section className="rounded-2xl jarvis-glass p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xs font-semibold tracking-wide text-slate-300">
+            Ringkasan Ruang Kerja
+          </h2>
+          <span className="font-mono text-[11px] text-cyan-300 tabular-nums">
+            {readinessSteps}/3 siap
           </span>
-        </button>
-      </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-2 text-xs tabular-nums flex-1">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Dokumen CP</span>
+              <span className="font-mono font-semibold text-white">{activeCpCount}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Arsip Dokumen</span>
+              <span className="font-mono font-semibold text-white">{archiveDocs.length}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Sesi Chat</span>
+              <span className="font-mono font-semibold text-white">{sessions.length}</span>
+            </div>
+          </div>
+
+          <div className="relative h-16 w-16 shrink-0 flex items-center justify-center">
+            <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                fill="none"
+                stroke="rgba(148,163,184,0.16)"
+                strokeWidth="5"
+              />
+              <circle
+                cx="32"
+                cy="32"
+                r="26"
+                fill="none"
+                stroke="url(#jarvisRingGrad)"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+              />
+              <defs>
+                <linearGradient id="jarvisRingGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#22D3EE" />
+                  <stop offset="100%" stopColor="#818CF8" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <span className="absolute font-mono text-xs font-semibold text-white tabular-nums">
+              {archiveDocs.length}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Arsip Terbaru + Supabase Connection */}
+      <section className="rounded-2xl jarvis-glass p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xs font-semibold tracking-wide text-slate-300">
+            Arsip Terbaru
+          </h2>
+          <button
+            type="button"
+            onClick={() => setActiveTab('arsip')}
+            className="text-[11px] font-medium text-cyan-300 hover:text-cyan-200 cursor-pointer"
+          >
+            Lihat semua
+          </button>
+        </div>
+
+        {archiveDocs.length === 0 ? (
+          <div className="rounded-xl border border-white/10 bg-[#081126]/70 px-3 py-4 text-center">
+            <FolderOpen className="mx-auto h-5 w-5 text-slate-600" />
+            <p className="mt-1.5 text-xs text-slate-400">
+              Belum ada dokumen di arsip.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {archiveDocs.slice(0, 3).map((doc) => (
+              <button
+                key={doc.id}
+                type="button"
+                onClick={() => setPrintModal({ open: true, title: doc.title, content: doc.content })}
+                className="group flex w-full items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#0A142B]/85 px-3 py-2.5 text-left hover:border-cyan-400/40 transition-colors cursor-pointer"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-slate-100 truncate">{doc.title}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-400 truncate tabular-nums">
+                    {doc.kelasLabel} ·{' '}
+                    {new Date(doc.createdAt).toLocaleDateString('id-ID', {
+                      day: 'numeric',
+                      month: 'short',
+                    })}
+                  </p>
+                </div>
+                <Printer className="h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-cyan-300 transition-colors" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="border-t border-white/10 pt-3">
+          <button
+            type="button"
+            onClick={() => setDbModalOpen(true)}
+            className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#081126]/90 px-3 py-2 text-xs font-medium text-slate-200 hover:border-cyan-400/40 hover:text-white transition-colors cursor-pointer"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Database className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+              <span className="truncate">
+                {dbStatus.checking
+                  ? 'Memeriksa Supabase...'
+                  : dbStatus.tablesReady
+                    ? 'Supabase Terhubung'
+                    : 'Pengaturan Supabase'}
+              </span>
+            </span>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+          </button>
+        </div>
+      </section>
     </div>
   );
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-slate-50 print:block print:h-auto print:overflow-visible">
-      {/* Desktop Sidebar */}
-      <aside className="no-print hidden lg:block w-[268px] shrink-0 h-full">
-        {sidebarContent}
-      </aside>
+    <div className="jarvis-cosmos-bg flex h-screen w-full flex-col overflow-hidden text-slate-100 print:block print:h-auto print:overflow-visible print:bg-white">
+      {/* Top 3-Zone Navigation Bar */}
+      <header className="no-print shrink-0 border-b border-white/10 bg-[#070D1D]/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-8 px-4 sm:px-6">
+          {/* Zone 1: Single-line Brand Wordmark */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Buka panel samping"
+              className="xl:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:text-white cursor-pointer"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('chat')}
+              className="font-display text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              JARVIS PJOK
+            </button>
+          </div>
 
-      {/* Mobile Drawer Sidebar */}
+          {/* Zone 2: Clean Single-Line Text Navigation */}
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium" aria-label="Navigasi utama">
+            {TOP_NAV_ITEMS.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`relative py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active ? 'text-cyan-300' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                  {active && (
+                    <span className="absolute inset-x-0 -bottom-[15px] h-0.5 bg-gradient-to-r from-cyan-400 to-indigo-400" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: Single Primary Action */}
+          <div className="flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={handleNewChat}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_0_20px_rgba(34,211,238,0.28)] hover:from-cyan-400 hover:to-indigo-400 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Percakapan Baru
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Navigation Drawer (< xl) */}
       {mobileMenuOpen && (
-        <div className="no-print fixed inset-0 z-40 flex lg:hidden">
+        <div className="no-print fixed inset-0 z-40 flex xl:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/40"
+            className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-[280px] max-w-[85vw] h-full">
-            {sidebarContent}
+          <aside className="relative z-10 flex h-full w-[310px] max-w-[88vw] flex-col bg-[#081023] border-r border-white/10">
+            <div className="flex h-14 items-center justify-between border-b border-white/10 px-4 shrink-0">
+              <span className="font-display text-sm font-bold text-white">Menu JARVIS</span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Tutup menu"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+              {/* Mobile Nav Links */}
+              <div className="grid grid-cols-2 gap-1.5 md:hidden">
+                {TOP_NAV_ITEMS.map((item) => {
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                        active
+                          ? 'border border-cyan-400/40 bg-cyan-500/20 text-white'
+                          : 'border border-white/10 bg-white/5 text-slate-300'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {leftRailContent}
+              {rightRailContent}
+            </div>
           </aside>
         </div>
       )}
 
-      {/* Main Content Column */}
-      <div className="no-print flex flex-1 min-w-0 flex-col h-full">
-        {/* Clean Top Header Bar */}
-        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Buka navigasi"
-              className="lg:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
+      {/* 3-Column Futuristic Bento Command Center */}
+      <div className="no-print mx-auto grid w-full max-w-[1600px] flex-1 min-h-0 grid-cols-1 xl:grid-cols-[292px_minmax(0,1fr)_286px] gap-4 p-3 sm:p-4">
+        {/* Left Column: Command, Waveform, Alat JARVIS, Shortcuts & History */}
+        <aside className="hidden xl:block min-h-0 overflow-y-auto pr-1">
+          {leftRailContent}
+        </aside>
 
-            <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="font-display font-semibold text-slate-900 whitespace-nowrap shrink-0">
-                {VIEW_TITLES[activeTab]}
-              </span>
-              {activeTab === 'chat' && activeSession && activeSession.messages.length > 0 && (
-                <>
-                  <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
-                    /
-                  </span>
-                  <span className="hidden sm:inline truncate text-slate-500 max-w-md">
-                    {activeSession.title}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            {activeTab !== 'cp' ? (
-              <button
-                type="button"
-                onClick={() => setActiveTab('cp')}
-                className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {activeCpCount > 0 ? `Dokumen CP (${activeCpCount})` : 'Unggah CP Resmi'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setActiveTab('chat')}
-                className="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Kembali ke Chat
-              </button>
-            )}
-          </div>
-        </header>
-
-        {/* Active Workspace Viewport */}
-        <main className="flex-1 min-h-0">
+        {/* Center Main Stage */}
+        <main className="min-w-0 min-h-0 h-full">
           {activeTab === 'chat' && activeSession && (
             <ChatWorkspace
               messages={activeSession.messages}
@@ -846,6 +1125,9 @@ export default function JarvisWorkspace() {
 
           {activeTab === 'generator' && (
             <QuickGeneratorView
+              key={`${generatorPreset.category}-${generatorPreset.nonce}`}
+              initialCategory={generatorPreset.category}
+              initialDocType={generatorPreset.docType}
               onGeneratePrompt={handleGenerateFromForm}
               activeCpCount={activeCpCount}
               onOpenCpVault={() => setActiveTab('cp')}
@@ -869,10 +1151,15 @@ export default function JarvisWorkspace() {
                 setPrintModal({ open: true, title, content })
               }
               onDeleteDocument={handleDeleteArchiveDoc}
-              onGoToGenerator={() => setActiveTab('generator')}
+              onGoToGenerator={() => openGeneratorTool('perangkat', 'Modul Ajar Pembelajaran Mendalam')}
             />
           )}
         </main>
+
+        {/* Right Column: School & Classes, Real Workspace Ring, Recent Archive & Supabase */}
+        <aside className="hidden xl:block min-h-0 overflow-y-auto pl-1">
+          {rightRailContent}
+        </aside>
       </div>
 
       {/* Print & Word Export Modal with Official SD Negeri Kalimantong Kop */}

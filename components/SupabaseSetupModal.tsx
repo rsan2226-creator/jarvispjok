@@ -118,16 +118,16 @@ export default function SupabaseSetupModal({
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#030712]/80 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Panduan Database Supabase"
     >
-      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
+      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-cyan-400/20 bg-[#0B152C]">
+        <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Database className="h-4 w-4 text-emerald-700 shrink-0" />
-            <h2 className="font-display text-base font-semibold text-slate-950 truncate">
+            <Database className="h-4 w-4 text-cyan-300 shrink-0" />
+            <h2 className="font-display text-base font-semibold text-white truncate">
               Penyimpanan Database Supabase
             </h2>
           </div>
@@ -135,34 +135,34 @@ export default function SupabaseSetupModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-5 text-sm text-slate-700">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-relaxed">
-            <p className="font-semibold text-slate-900">
+        <div className="flex-1 overflow-y-auto p-5 space-y-5 text-sm text-slate-300">
+          <div className="rounded-xl border border-cyan-400/20 bg-cyan-500/10 px-4 py-3 text-xs leading-relaxed">
+            <p className="font-semibold text-white">
               {configured && tablesReady
                 ? 'Terhubung ke Supabase — semua riwayat percakapan, dokumen CP, dan arsip tersimpan otomatis di database.'
                 : configured
                   ? 'Kredensial Supabase terdeteksi, namun tabel database belum dibuat.'
                   : 'Mode penyimpanan lokal aktif — kredensial Supabase belum diatur pada variabel server.'}
             </p>
-            {message && !tablesReady && <p className="mt-1 text-slate-600">{message}</p>}
+            {message && !tablesReady && <p className="mt-1 text-cyan-100/80">{message}</p>}
           </div>
 
           <div className="space-y-2.5">
-            <h3 className="font-display text-xs font-semibold text-slate-900">
+            <h3 className="font-display text-xs font-semibold text-white">
               1. Tambahkan Kredensial di Panel Settings &gt; Secrets
             </h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-slate-400 leading-relaxed">
               Demi keamanan, kunci Supabase disimpan pada sisi server melalui panel{' '}
-              <strong className="text-slate-900">Settings &gt; Secrets</strong> dengan dua variabel
+              <strong className="text-slate-200">Settings &gt; Secrets</strong> dengan dua variabel
               berikut:
             </p>
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-800 space-y-1">
+            <div className="rounded-lg border border-white/10 bg-[#070E1F] px-3.5 py-2.5 font-mono text-xs text-cyan-200 space-y-1">
               <div>SUPABASE_URL = https://&lt;project-id&gt;.supabase.co</div>
               <div>SUPABASE_ANON_KEY = &lt;kunci anon atau publishable proyek Anda&gt;</div>
             </div>
@@ -170,34 +170,34 @@ export default function SupabaseSetupModal({
 
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-xs font-semibold text-slate-900">
+              <h3 className="font-display text-xs font-semibold text-white">
                 2. Jalankan Skema Tabel di Supabase SQL Editor
               </h3>
               <button
                 type="button"
                 onClick={handleCopySql}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-white/10 cursor-pointer whitespace-nowrap shrink-0"
               >
                 {copied ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-700" />
+                  <Check className="h-3.5 w-3.5 text-cyan-300" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
                 {copied ? 'SQL Tersalin' : 'Salin SQL'}
               </button>
             </div>
-            <pre className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-900 p-3.5 font-mono text-[11px] leading-relaxed text-slate-100">
+            <pre className="max-h-56 overflow-auto rounded-lg border border-white/10 bg-[#050A17] p-3.5 font-mono text-[11px] leading-relaxed text-slate-200">
               {SCHEMA_SQL}
             </pre>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3.5">
+        <div className="flex items-center justify-end gap-2 border-t border-white/10 bg-[#081022] px-5 py-3.5">
           <button
             type="button"
             onClick={onRecheck}
             disabled={isChecking}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isChecking ? 'animate-spin' : ''}`} />
             {isChecking ? 'Memeriksa...' : 'Periksa Koneksi'}
@@ -205,7 +205,7 @@ export default function SupabaseSetupModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800 cursor-pointer whitespace-nowrap shrink-0"
+            className="rounded-lg bg-gradient-to-r from-cyan-500 to-indigo-500 px-4 py-2 text-xs font-semibold text-white hover:from-cyan-400 hover:to-indigo-400 cursor-pointer whitespace-nowrap shrink-0"
           >
             Selesai
           </button>
