@@ -1,6 +1,10 @@
 import { NextRequest } from 'next/server';
-import { Content, Part } from '@google/genai';
-import { getGeminiClient, JARVIS_MODEL } from '@/lib/gemini';
+import { Content, GenerateContentResponse, Part } from '@google/genai';
+import {
+  getGeminiClient,
+  getOrderedChatModels,
+  markModelQuotaExhausted,
+} from '@/lib/gemini';
 import { buildJarvisSystemInstruction } from '@/lib/jarvis-prompt';
 import {
   ChatAttachment,
@@ -142,24 +146,79 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const stream = await ai.models.generateContentStream({
-      model: JARVIS_MODEL,
-      contents,
-      config: {
-        systemInstruction,
-      },
-    });
+    const isFallbackableError = (err: unknown): { quota: boolean; retryable: boolean } => {
+      const msg = err instanceof Error ? err.message : String(err);
+      const quota =
+        msg.includes('RESOURCE_EXHAUSTED') ||
+        msg.includes('"code":429') ||
+        msg.includes('"code": 429') ||
+        msg.includes('429') ||
+        msg.includes('Quota exceeded');
+      const retryable =
+        quota ||
+        msg.includes('503') ||
+        msg.includes('UNAVAILABLE') ||
+        msg.includes('overloaded');
+      return { quota, retryable };
+    };
+
+    const candidateModels = getOrderedChatModels();
+    let activeIterator: AsyncIterator<GenerateContentResponse> | null = null;
+    let firstResult: IteratorResult<GenerateContentResponse> | null = null;
+    let lastError: unknown = null;
+
+    for (let i = 0; i < candidateModels.length; i++) {
+      const model = candidateModels[i];
+      try {
+        const stream = await ai.models.generateContentStream({
+          model,
+          contents,
+          config: {
+            systemInstruction,
+          },
+        });
+        const iterator = stream[Symbol.asyncIterator]();
+        const first = await iterator.next();
+        activeIterator = iterator;
+        firstResult = first;
+        lastError = null;
+        break;
+      } catch (err) {
+        lastError = err;
+        const { quota, retryable } = isFallbackableError(err);
+        if (quota) {
+          markModelQuotaExhausted(model);
+        }
+        const hasNextModel = i < candidateModels.length - 1;
+        if (retryable && hasNextModel) {
+          console.warn(
+            `JARVIS model ${model} unavailable (${quota ? '429 quota' : 'transient'}), falling back to ${candidateModels[i + 1]}`
+          );
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    if (!activeIterator || !firstResult) {
+      throw lastError ?? new Error('Tidak dapat memulai streaming respons JARVIS.');
+    }
+
+    const iterator = activeIterator;
+    const initialChunk = firstResult;
 
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
         try {
-          for await (const chunk of stream) {
-            const text = chunk.text;
+          let current = initialChunk;
+          while (!current.done) {
+            const text = current.value?.text;
             if (text) {
               const payload = JSON.stringify({ text });
               controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
             }
+            current = await iterator.next();
           }
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
@@ -206,7 +265,7 @@ export async function POST(req: NextRequest) {
     } else if (rawMsg.includes('RESOURCE_EXHAUSTED') || rawMsg.includes('429')) {
       status = 429;
       friendly =
-        'Batas permintaan API tercapai sementara. Mohon tunggu beberapa saat lalu coba kembali.';
+        'Kuota harian gratis Gemini API sementara sudah habis. Bapak/Ibu Guru dapat mencoba lagi setelah kuota direset, atau memilih kunci API berbayar (billing aktif) melalui panel Settings > Secrets untuk kuota lebih besar.';
     } else if (rawMsg.includes('NOT_FOUND') || rawMsg.includes('404')) {
       status = 404;
       friendly =

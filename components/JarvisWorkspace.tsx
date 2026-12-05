@@ -17,6 +17,9 @@ import {
   MapPin,
   Printer,
   FolderOpen,
+  Volume2,
+  VolumeX,
+  Square,
 } from 'lucide-react';
 import ChatWorkspace from './ChatWorkspace';
 import QuickGeneratorView from './QuickGeneratorView';
@@ -44,7 +47,16 @@ const STORAGE_KEYS = {
   cpDocs: 'jarvis_pjok_cp_docs_v1',
   archive: 'jarvis_pjok_archive_v1',
   school: 'jarvis_pjok_school_v1',
+  voice: 'jarvis_pjok_voice_v1',
 };
+
+const JARVIS_VOICE_OPTIONS = [
+  { id: 'Charon', label: 'Charon · Tegas (JARVIS)' },
+  { id: 'Fenrir', label: 'Fenrir · Berwibawa' },
+  { id: 'Kore', label: 'Kore · Ramah (Wanita)' },
+  { id: 'Zephyr', label: 'Zephyr · Tenang (Wanita)' },
+  { id: 'Puck', label: 'Puck · Energik' },
+] as const;
 
 const TEACHER_CLASSES = CLASS_OPTIONS.filter((c) => c.id !== 'all');
 
@@ -107,6 +119,19 @@ export default function JarvisWorkspace() {
 
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [voiceName, setVoiceName] = useState<string>('Charon');
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [loadingVoiceMessageId, setLoadingVoiceMessageId] = useState<string | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
+  const audioCacheRef = useRef<Map<string, Blob>>(new Map());
+  const autoSpeakRef = useRef(true);
+  const voiceNameRef = useRef('Charon');
 
   const [printModal, setPrintModal] = useState<{
     open: boolean;
@@ -206,10 +231,155 @@ export default function JarvisWorkspace() {
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
+      const savedVoice = safeReadStorage<{ autoSpeak?: boolean; voiceName?: string }>(
+        STORAGE_KEYS.voice,
+        {}
+      );
+      if (typeof savedVoice.autoSpeak === 'boolean') {
+        setAutoSpeak(savedVoice.autoSpeak);
+        autoSpeakRef.current = savedVoice.autoSpeak;
+      }
+      if (
+        typeof savedVoice.voiceName === 'string' &&
+        JARVIS_VOICE_OPTIONS.some((v) => v.id === savedVoice.voiceName)
+      ) {
+        setVoiceName(savedVoice.voiceName);
+        voiceNameRef.current = savedVoice.voiceName;
+      }
       void loadWorkspace();
     });
     return () => window.cancelAnimationFrame(frameId);
   }, [loadWorkspace]);
+
+  const stopSpeaking = useCallback(() => {
+    if (ttsAbortRef.current) {
+      ttsAbortRef.current.abort();
+      ttsAbortRef.current = null;
+    }
+    if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    setSpeakingMessageId(null);
+    setLoadingVoiceMessageId(null);
+  }, []);
+
+  const speakMessage = useCallback(
+    async (messageId: string, content: string, overrideVoice?: string) => {
+      const trimmed = content.trim();
+      if (!trimmed) return;
+
+      stopSpeaking();
+      setVoiceError(null);
+
+      const chosenVoice = overrideVoice ?? voiceNameRef.current;
+      const cacheKey = `${messageId}:${chosenVoice}`;
+
+      const playAudioBlob = async (blob: Blob) => {
+        const objectUrl = URL.createObjectURL(blob);
+        audioUrlRef.current = objectUrl;
+        const audio = new Audio(objectUrl);
+        audioRef.current = audio;
+
+        const cleanupPlayback = () => {
+          if (audioRef.current === audio) {
+            audioRef.current = null;
+          }
+          if (audioUrlRef.current === objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+            audioUrlRef.current = null;
+          }
+          setSpeakingMessageId((current) => (current === messageId ? null : current));
+        };
+
+        audio.onended = cleanupPlayback;
+        audio.onerror = cleanupPlayback;
+
+        setLoadingVoiceMessageId(null);
+        setSpeakingMessageId(messageId);
+
+        try {
+          await audio.play();
+        } catch (playErr) {
+          cleanupPlayback();
+          const errName = (playErr as Error)?.name;
+          if (errName !== 'NotAllowedError' && errName !== 'AbortError') {
+            setVoiceError('Audio tidak dapat diputar di browser ini. Klik tombol Dengarkan untuk mencoba lagi.');
+          }
+        }
+      };
+
+      const cachedBlob = audioCacheRef.current.get(cacheKey);
+      if (cachedBlob) {
+        await playAudioBlob(cachedBlob);
+        return;
+      }
+
+      const controller = new AbortController();
+      ttsAbortRef.current = controller;
+      setLoadingVoiceMessageId(messageId);
+
+      try {
+        const response = await fetch('/api/jarvis/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            text: trimmed,
+            voiceName: chosenVoice,
+          }),
+        });
+
+        if (!response.ok) {
+          let errMsg = 'Suara JARVIS sementara tidak tersedia.';
+          try {
+            const errJson = (await response.json()) as { error?: string };
+            if (errJson.error) errMsg = errJson.error;
+          } catch {
+            // keep default message
+          }
+          throw new Error(errMsg);
+        }
+
+        const blob = await response.blob();
+        if (controller.signal.aborted) return;
+
+        if (audioCacheRef.current.size >= 12) {
+          const firstKey = audioCacheRef.current.keys().next().value;
+          if (firstKey) audioCacheRef.current.delete(firstKey);
+        }
+        audioCacheRef.current.set(cacheKey, blob);
+
+        if (ttsAbortRef.current === controller) {
+          ttsAbortRef.current = null;
+        }
+        await playAudioBlob(blob);
+      } catch (err) {
+        if ((err as Error).name === 'AbortError') {
+          return;
+        }
+        setLoadingVoiceMessageId((current) => (current === messageId ? null : current));
+        setSpeakingMessageId((current) => (current === messageId ? null : current));
+        setVoiceError(
+          err instanceof Error ? err.message : 'Gagal memuat suara JARVIS.'
+        );
+      }
+    },
+    [stopSpeaking]
+  );
+
+  useEffect(() => {
+    return () => {
+      stopSpeaking();
+    };
+  }, [stopSpeaking]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -241,6 +411,13 @@ export default function JarvisWorkspace() {
     safeWriteStorage(STORAGE_KEYS.school, school);
   }, [school, hydrated]);
 
+  useEffect(() => {
+    autoSpeakRef.current = autoSpeak;
+    voiceNameRef.current = voiceName;
+    if (!hydrated) return;
+    safeWriteStorage(STORAGE_KEYS.voice, { autoSpeak, voiceName });
+  }, [autoSpeak, voiceName, hydrated]);
+
   const activeSession =
     sessions.find((s) => s.id === activeSessionId) ?? sessions[0];
 
@@ -255,18 +432,20 @@ export default function JarvisWorkspace() {
       abortRef.current?.abort();
       setIsStreaming(false);
     }
+    stopSpeaking();
     const fresh = createEmptySession(activeSession?.classId ?? 'all');
     setSessions((prev) => [fresh, ...prev]);
     setActiveSessionId(fresh.id);
     setActiveTab('chat');
     setMobileMenuOpen(false);
-  }, [isStreaming, activeSession?.classId]);
+  }, [isStreaming, activeSession?.classId, stopSpeaking]);
 
   const handleSelectSession = (id: string) => {
     if (isStreaming) {
       abortRef.current?.abort();
       setIsStreaming(false);
     }
+    stopSpeaking();
     setActiveSessionId(id);
     setActiveTab('chat');
     setMobileMenuOpen(false);
@@ -323,6 +502,7 @@ export default function JarvisWorkspace() {
   const handleStopStreaming = () => {
     abortRef.current?.abort();
     setIsStreaming(false);
+    stopSpeaking();
   };
 
   const sendToJarvis = useCallback(
@@ -372,6 +552,7 @@ export default function JarvisWorkspace() {
         })
       );
 
+      stopSpeaking();
       setIsStreaming(true);
       const controller = new AbortController();
       abortRef.current = controller;
@@ -476,6 +657,10 @@ export default function JarvisWorkspace() {
           updatedAt: new Date().toISOString(),
           messages: finalMessages,
         });
+
+        if (accumulated.trim().length > 0 && autoSpeakRef.current) {
+          void speakMessage(assistantMsgId, accumulated);
+        }
       } catch (err) {
         if ((err as Error).name === 'AbortError') {
           setIsStreaming(false);
@@ -504,7 +689,7 @@ export default function JarvisWorkspace() {
         abortRef.current = null;
       }
     },
-    [cpDocuments, persistSessionToDb, school, sessions]
+    [cpDocuments, persistSessionToDb, school, sessions, speakMessage, stopSpeaking]
   );
 
   const handleSendMessage = (
@@ -672,7 +857,65 @@ export default function JarvisWorkspace() {
             Apa yang ingin kita siapkan hari ini?
           </p>
           <div className="mt-3">
-            <WaveformBars active={isStreaming} />
+            <WaveformBars active={isStreaming || Boolean(speakingMessageId)} />
+          </div>
+
+          {/* AI Voice Controls */}
+          <div className="mt-3 rounded-xl border border-white/10 bg-[#081126]/80 p-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !autoSpeak;
+                  setAutoSpeak(next);
+                  if (!next) stopSpeaking();
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  autoSpeak
+                    ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
+                    : 'border-white/10 bg-white/5 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {autoSpeak ? (
+                  <Volume2 className="h-3.5 w-3.5 text-cyan-300" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
+                {autoSpeak ? 'Suara AI Aktif' : 'Suara AI Mati'}
+              </button>
+
+              {(speakingMessageId || loadingVoiceMessageId) && (
+                <button
+                  type="button"
+                  onClick={stopSpeaking}
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-400/35 bg-rose-500/15 px-2 py-1.5 text-[11px] font-medium text-rose-200 hover:bg-rose-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Square className="h-3 w-3 fill-current" />
+                  Hentikan
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="jarvis-voice-select" className="text-[11px] text-slate-400 shrink-0">
+                Karakter suara
+              </label>
+              <select
+                id="jarvis-voice-select"
+                value={voiceName}
+                onChange={(e) => {
+                  setVoiceName(e.target.value);
+                  if (speakingMessageId) stopSpeaking();
+                }}
+                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0E1A36] px-2 py-1 text-[11px] text-slate-200 focus:border-cyan-400/50 focus:outline-none cursor-pointer"
+              >
+                {JARVIS_VOICE_OPTIONS.map((v) => (
+                  <option key={v.id} value={v.id} className="bg-[#0B152C] text-slate-100">
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -1120,6 +1363,12 @@ export default function JarvisWorkspace() {
               }
               onSaveToArchive={handleSaveToArchive}
               school={school}
+              speakingMessageId={speakingMessageId}
+              loadingVoiceMessageId={loadingVoiceMessageId}
+              voiceError={voiceError}
+              onClearVoiceError={() => setVoiceError(null)}
+              onSpeakMessage={(messageId, content) => void speakMessage(messageId, content)}
+              onStopSpeaking={stopSpeaking}
             />
           )}
 

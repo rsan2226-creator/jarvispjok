@@ -15,6 +15,8 @@ import {
   ArrowUpRight,
   FileText,
   AlertCircle,
+  Volume2,
+  Loader2,
 } from 'lucide-react';
 import MarkdownRenderer from './MarkdownRenderer';
 import { JarvisHologram } from './JarvisHologram';
@@ -42,6 +44,12 @@ interface ChatWorkspaceProps {
   onOpenPrintPreview: (title: string, content: string) => void;
   onSaveToArchive: (title: string, content: string, category: TaskCategory) => void;
   school: SchoolContextConfig;
+  speakingMessageId: string | null;
+  loadingVoiceMessageId: string | null;
+  voiceError?: string | null;
+  onClearVoiceError?: () => void;
+  onSpeakMessage: (messageId: string, content: string) => void;
+  onStopSpeaking: () => void;
 }
 
 const FOLLOW_UP_PROMPTS = [
@@ -102,6 +110,12 @@ export default function ChatWorkspace({
   onOpenPrintPreview,
   onSaveToArchive,
   school,
+  speakingMessageId,
+  loadingVoiceMessageId,
+  voiceError,
+  onClearVoiceError,
+  onSpeakMessage,
+  onStopSpeaking,
 }: ChatWorkspaceProps) {
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
@@ -206,7 +220,7 @@ export default function ChatWorkspace({
                 Asisten Cerdas PJOK · {school.sekolah}
               </span>
 
-              <JarvisHologram active={isStreaming} />
+              <JarvisHologram active={isStreaming || Boolean(speakingMessageId)} />
 
               {/* Hologram Greeting Bubble */}
               <div className="mt-5 w-full max-w-lg rounded-2xl border border-cyan-400/25 bg-[#0D1A35]/85 px-5 py-4 text-left shadow-[0_8px_28px_rgba(6,182,212,0.12)]">
@@ -328,11 +342,13 @@ export default function ChatWorkspace({
               }
 
               const docMeta = inferTitleAndCategory(msg.content);
+              const isSpeakingThis = speakingMessageId === msg.id;
+              const isLoadingVoiceThis = loadingVoiceMessageId === msg.id;
 
               return (
                 <div key={msg.id} className="flex items-start gap-3">
                   <div className="hidden sm:block pt-0.5 shrink-0">
-                    <JarvisHologram active={isActivelyStreaming} compact />
+                    <JarvisHologram active={isActivelyStreaming || isSpeakingThis} compact />
                   </div>
 
                   <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-cyan-400/20 bg-[#0D1833]/85 px-4 py-4 sm:px-5 sm:py-4.5 shadow-[0_8px_28px_rgba(2,6,23,0.45)]">
@@ -342,7 +358,15 @@ export default function ChatWorkspace({
                         <span aria-hidden="true">·</span>
                         <span>Asisten PJOK</span>
                       </div>
-                      <span>{isActivelyStreaming ? 'Menyusun jawaban...' : timestamp}</span>
+                      <span className={isSpeakingThis || isLoadingVoiceThis ? 'text-cyan-300' : undefined}>
+                        {isActivelyStreaming
+                          ? 'Menyusun jawaban...'
+                          : isLoadingVoiceThis
+                            ? 'Menyiapkan suara...'
+                            : isSpeakingThis
+                              ? 'Sedang berbicara...'
+                              : timestamp}
+                      </span>
                     </div>
 
                     {msg.isError ? (
@@ -377,6 +401,33 @@ export default function ChatWorkspace({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              isSpeakingThis || isLoadingVoiceThis
+                                ? onStopSpeaking()
+                                : onSpeakMessage(msg.id, msg.content)
+                            }
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                              isSpeakingThis || isLoadingVoiceThis
+                                ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/30'
+                                : 'border-white/10 bg-white/5 text-slate-200 hover:border-cyan-400/35 hover:text-cyan-200 hover:bg-white/10'
+                            }`}
+                          >
+                            {isLoadingVoiceThis ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" />
+                            ) : isSpeakingThis ? (
+                              <Square className="h-3.5 w-3.5 fill-current text-cyan-300" />
+                            ) : (
+                              <Volume2 className="h-3.5 w-3.5 text-cyan-300" />
+                            )}
+                            {isLoadingVoiceThis
+                              ? 'Memuat...'
+                              : isSpeakingThis
+                                ? 'Hentikan'
+                                : 'Dengarkan'}
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => handleCopy(msg.id, msg.content)}
@@ -505,6 +556,22 @@ export default function ChatWorkspace({
               >
                 <X className="h-3.5 w-3.5" />
               </button>
+            </div>
+          )}
+
+          {voiceError && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-400/35 bg-amber-950/35 px-3 py-2 text-xs text-amber-200">
+              <span>{voiceError}</span>
+              {onClearVoiceError && (
+                <button
+                  type="button"
+                  onClick={onClearVoiceError}
+                  aria-label="Tutup pemberitahuan suara"
+                  className="text-amber-300 hover:text-white cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           )}
 
